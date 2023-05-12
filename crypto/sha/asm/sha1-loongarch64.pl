@@ -88,6 +88,8 @@ my $Xi=4;
 my @X=map("\$vr$_",(4..7,0..3));
 my @Tx=map("\$vr$_",(8..10));
 my $Kx=$vr11;
+my $vr_zero=$vr18;
+my $xr_zero=$xr18;
 my @V=($A,$B,$C,$D,$E)=($t5,$s4,$a3,$a2,$fp);	# size optimization
 my @T=($a1,$a0);
 my $j=0;
@@ -202,6 +204,7 @@ _lsx_shortcut:
 	st.d	$s1,$sp,32
 	st.d	$s2,$sp,24
 	addi.d	$sp,$sp,-64
+        vldi    $vr_zero,0
 ___
 $code.=<<___;
 	addi.d		$t0,$zero,-64
@@ -231,11 +234,11 @@ $code.=<<___;
 	vld		@X[-3&7],$inp,16
 	vld		@X[-2&7],$inp,32
 	vld		@X[-1&7],$inp,48
-	vshuf.b		@X[-4&7],@X[2],@X[-4&7],@X[2]	# byte swap
+	vshuf.b		@X[-4&7],$vr_zero,@X[-4&7],@X[2]	# byte swap
 	addi.d		$inp,$inp,64
-	vshuf.b		@X[-3&7],@X[2],@X[-3&7],@X[2]
-	vshuf.b		@X[-2&7],@X[2],@X[-2&7],@X[2]
-	vshuf.b		@X[-1&7],@X[2],@X[-1&7],@X[2]
+	vshuf.b		@X[-3&7],$vr_zero,@X[-3&7],@X[2]
+	vshuf.b		@X[-2&7],$vr_zero,@X[-2&7],@X[2]
+	vshuf.b		@X[-1&7],$vr_zero,@X[-1&7],@X[2]
 	vadd.w		@X[0],@X[-4&7],$Kx	# add K_00_19
 	vadd.w		@X[1],@X[-3&7],$Kx
 	vadd.w		@X[2],@X[-2&7],$Kx
@@ -410,7 +413,7 @@ sub Xuplast_lsx_80()
 	 &vld(16,$inp,@X[-3&7]);
 	 &vld(32,$inp,@X[-2&7]);
 	 &vld(48,$inp,@X[-1&7]);
-	 &vshuf_b(@X[2],@X[-4&7],@X[2],@X[-4&7]);	# byte swap
+	 &vshuf_b(@X[2],@X[-4&7],$vr_zero,@X[-4&7]);	# byte swap
 	 &addi_d(64,$inp,$inp);
 
   $Xi=0;
@@ -424,7 +427,7 @@ sub Xloop_lsx()
 
 	 eval(shift(@insns));
 	 eval(shift(@insns));
-	 &vshuf_b(@X[2],@X[($Xi-3)&7],@X[2],@X[($Xi-3)&7]);
+	 &vshuf_b(@X[2],@X[($Xi-3)&7],$vr_zero,@X[($Xi-3)&7]);
 	 eval(shift(@insns));
 	 eval(shift(@insns));
 	 &vadd_w($Kx,@X[($Xi-4)&7],@X[$Xi&7]);
@@ -570,6 +573,7 @@ _lasx_shortcut:
 	st.d        $s1,$sp,24
 	st.d        $s2,$sp,16
 	st.d        $s4,$sp,8
+        xvldi       $xr_zero,0
 	#vzeroupper
 	xvxor.v		$xr0,$xr0,$xr0
 	xvxor.v		$xr1,$xr0,$xr0
@@ -625,15 +629,15 @@ $code.=<<___;
 	xvpermi.q	@X[-4&7],$xr16,2
 	vld		$vr16,$frame,16
 	xvpermi.q	@X[-3&7],$xr16,2
-	xvshuf.b 	@X[-4&7],@X[2],@X[-4&7],@X[2]
+	xvshuf.b 	@X[-4&7],$xr_zero,@X[-4&7],@X[2]
 	vld		$vr16,$frame,32
 	xvpermi.q       @X[-2&7],$xr16,2
-	xvshuf.b 	@X[-3&7],@X[2],@X[-3&7],@X[2]
+	xvshuf.b 	@X[-3&7],$xr_zero,@X[-3&7],@X[2]
 	vld		$vr16,$frame,48
 	xvpermi.q	@X[-1&7],$xr16,2
-	xvshuf.b 	@X[-2&7],@X[2],@X[-2&7],@X[2]
+	xvshuf.b 	@X[-2&7],$xr_zero,@X[-2&7],@X[2]
 	xvld		$Kx,$K_XX_XX,-64	# K_00_19
-	xvshuf.b 	@X[-1&7],@X[2],@X[-1&7],@X[2]
+	xvshuf.b 	@X[-1&7],$xr_zero,@X[-1&7],@X[2]
 
 	xvadd.w		@X[0],@X[-4&7],$Kx	# add K_00_19
 	xvadd.w  	@X[1],@X[-3&7],$Kx
@@ -982,17 +986,17 @@ ___
 
 	&Xloop_lasx(\&bodyx_20_39);
 	&xvld(-64,$K_XX_XX,$Kx);		# K_00_19
-	&xvshuf_b(@X[2],@X[-4&7],@X[2],@X[-4&7]);	# byte swap
+	&xvshuf_b(@X[2],@X[-4&7],$xr_zero,@X[-4&7]);	# byte swap
 	&Xloop_lasx(\&bodyx_20_39);
-	&xvshuf_b(@X[2],@X[-3&7],@X[2],@X[-3&7]);
+	&xvshuf_b(@X[2],@X[-3&7],$xr_zero,@X[-3&7]);
 	&xvadd_w($Kx,@X[-4&7],@Tx[0]);		# add K_00_19
 	&Xloop_lasx(\&bodyx_20_39);
 	&xvst(0,$sp,@Tx[0]);
-	&xvshuf_b(@X[2],@X[-2&7],@X[2],@X[-2&7]);
+	&xvshuf_b(@X[2],@X[-2&7],$xr_zero,@X[-2&7]);
 	&xvadd_w($Kx,@X[-3&7],@Tx[1]);
 	&Xloop_lasx(\&bodyx_20_39);
 	&xvst(32,$sp,@Tx[1]);
-	&xvshuf_b(@X[2],@X[-1&7],@X[2],@X[-1&7]);
+	&xvshuf_b(@X[2],@X[-1&7],$xr_zero,@X[-1&7]);
 	&xvadd_w($Kx,@X[-2&7],@X[2]);
 
 	&Xloop_lasx(\&bodyx_40_59);
