@@ -315,6 +315,7 @@ sub body_00_15 () {
 if ($SZ==4) {	# SHA256 only
 my @X = map("\$vr$_",(0..3));
 my ($vt0,$vt1,$vt2,$vt3,$vt4,$vt5) = map("\$vr$_",(4..9));
+my $vr_zero = $vr18;
 
 $code.=<<___;
 .align	6
@@ -338,6 +339,7 @@ ${func}_lsx:
 	st.d		$inp,$sp,`16*$SZ+1*8`		# save inp, 2nd arh
 	st.d		$a2,$sp,`16*$SZ+2*8`		# save end pointer, "3rd" arg
 	st.d		$t5,$sp,`16*$SZ+3*8`		# save copy of $sp
+        vldi            $vr_zero,0
 ___
 $code.=<<___;
 .Lprologue_lsx:
@@ -361,16 +363,16 @@ $code.=<<___;
 	vld		@X[0],$inp,0
 	vld		@X[1],$inp,0x10
 	vld		@X[2],$inp,0x20
-	vshuf.b		@X[0],$vt3,@X[0],$vt3
+	vshuf.b		@X[0],$vr_zero,@X[0],$vt3
 	vld		@X[3],$inp,0x30
 	la.local	$Tbl,$TABLE
-	vshuf.b		@X[1],$vt3,@X[1],$vt3
+	vshuf.b		@X[1],$vr_zero,@X[1],$vt3
 	vld		$vt0,$Tbl,0x00
 	vld		$vt1,$Tbl,0x20
-	vshuf.b		@X[2],$vt3,@X[2],$vt3
+	vshuf.b		@X[2],$vr_zero,@X[2],$vt3
 	vadd.w		$vt0,$vt0,@X[0]
 	vld             $vt2,$Tbl,0x40
-	vshuf.b         @X[3],$vt3,@X[3],$vt3
+	vshuf.b         @X[3],$vr_zero,@X[3],$vt3
 	vld             $vt3,$Tbl,0x60
 	vadd.w		$vt1,$vt1,@X[1]
 	vadd.w          $vt2,$vt2,@X[2]
@@ -605,6 +607,7 @@ $code.=<<___;
 .size	${func}_lsx,.-${func}_lsx
 ___
 } else {
+    my $vr_zero = $vr18;
 $code.=<<___;
 .align	6
 ${func}_lsx:
@@ -627,6 +630,7 @@ ${func}_lsx:
 	st.d		$inp,$sp,`16*$SZ+1*8`	# save inp, 2nd arh
 	st.d		$a2,$sp,`16*$SZ+2*8`	# save end pointer, "3rd" arg
 	st.d		$t5,$sp,`16*$SZ+3*8`	# save copy of %rsp
+        vldi            $vr_zero,0
 ___
 $code.=<<___;
 .Lprologue_lsx:
@@ -655,23 +659,23 @@ $code.=<<___;
 	addi.d		$Tbl,$t0,0x80			# size optimization
 	vld		@X[1],$inp,0x10
 	vld		@X[2],$inp,0x20
-	vshuf.b		@X[0],$vt3,@X[0],$vt3
+	vshuf.b		@X[0],$vr_zero,@X[0],$vt3
 	vld		@X[3],$inp,0x30
-	vshuf.b		@X[1],$vt3,@X[1],$vt3
+	vshuf.b		@X[1],$vr_zero,@X[1],$vt3
 	vld		@X[4],$inp,0x40
-	vshuf.b		@X[2],$vt3,@X[2],$vt3
+	vshuf.b		@X[2],$vr_zero,@X[2],$vt3
 	vld		@X[5],$inp,0x50
-	vshuf.b		@X[3],$vt3,@X[3],$vt3
+	vshuf.b		@X[3],$vr_zero,@X[3],$vt3
 	vld		@X[6],$inp,0x60
-	vshuf.b		@X[4],$vt3,@X[4],$vt3
+	vshuf.b		@X[4],$vr_zero,@X[4],$vt3
 	vld		@X[7],$inp,0x70
-	vshuf.b		@X[5],$vt3,@X[5],$vt3
+	vshuf.b		@X[5],$vr_zero,@X[5],$vt3
 	vld		$vr16,$Tbl,-0x80
 	vadd.d		$vt0,@X[0],$vr16
-	vshuf.b		@X[6],$vt3,@X[6],$vt3
+	vshuf.b		@X[6],$vr_zero,@X[6],$vt3
 	vld             $vr16,$Tbl,-0x60
 	vadd.d		$vt1,@X[1],$vr16
-	vshuf.b		@X[7],$vt3,@X[7],$vt3
+	vshuf.b		@X[7],$vr_zero,@X[7],$vt3
 	vld		$vr16,$Tbl,-0x40
 	vadd.d		$vt2,@X[2],$vr16
 	vld		$vr16,$Tbl,-0x20
@@ -843,6 +847,7 @@ ___
 #
 my $ba5=$a1;	# zap $inp
 my $PUSH8=8*2*$SZ;
+my $xr_zero=$xr18;
 use integer;
 
 
@@ -873,7 +878,7 @@ sub Xupdate_256_LASX () {
 	'&xvxor_v($bt3,$bt2,$bt2);',
 	'&xvsrli_d($sigma1[1]-$sigma1[0],$bt3,$bt3)',
 	'&xvxor_v($bt3,$bt2,$bt2);',
-	'&xvshuf_b($bt4,$bt2,$bt4,$bt2)',			# sigma1(X[14..15])
+	'&xvshuf_b($bt4,$bt2,$xr_zero,$bt2)',			# sigma1(X[14..15])
 	'&xvadd_w($bt2,@X[0],@X[0])',				# X[0..1] += sigma1(X[14..15])
 	'&xvshuf4i_w(0b01010000,@X[0],$bt3)',			# X[16..17]
 	'&xvsrli_w($sigma1[2],$bt3,$bt2)',
@@ -881,7 +886,7 @@ sub Xupdate_256_LASX () {
 	'&xvxor_v($bt3,$bt2,$bt2);',
 	'&xvsrli_d($sigma1[1]-$sigma1[0],$bt3,$bt3)',
 	'&xvxor_v($bt3,$bt2,$bt2);',
-	'&xvshuf_b($bt5,$bt2,$bt5,$bt2)',
+	'&xvshuf_b($bt5,$bt2,$xr_zero,$bt2)',
 	'&xvadd_w($bt2,@X[0],@X[0])'				# X[2..3] += sigma1(X[16..17])
 	);
 }
@@ -978,6 +983,7 @@ ${func}_lasx:
 	st.d		$inp,$sp,`16*$SZ+1*8`			# save inp, 2nd arh
 	st.d		$a2,$sp,`16*$SZ+2*8`			# save end pointer, "3rd" arg
 	st.d		$t5,$sp,`16*$SZ+3*8`			# save copy of %rsp
+        xvldi           $xr_zero,0
 ___
 $code.=<<___;
 .Lprologue_lasx:
@@ -1035,18 +1041,18 @@ $code.=<<___;
 	xvpermi.q	@X[0],$xr16,2
 	vld		$vr16,$s0,16
 	xvpermi.q	@X[1],$xr16,2
-	xvshuf.b	@X[0],$bt3,@X[0],$bt3
+	xvshuf.b	@X[0],$xr_zero,@X[0],$bt3
 	vld             $vr16,$s0,32
 	xvpermi.q	@X[2],$xr16,2
-	xvshuf.b	@X[1],$bt3,@X[1],$bt3
+	xvshuf.b	@X[1],$xr_zero,@X[1],$bt3
 	vld		$vr16,$s0,48
 	xvpermi.q       @X[3],$xr16,2
 
 	la.local	$Tbl,$TABLE
-	xvshuf.b	@X[2],$bt3,@X[2],$bt3
+	xvshuf.b	@X[2],$xr_zero,@X[2],$bt3
 	xvld		$xr16,$Tbl,0x00
 	xvadd.w		$bt0,@X[0],$xr16
-	xvshuf.b	@X[3],$bt3,@X[3],$bt3
+	xvshuf.b	@X[3],$xr_zero,@X[3],$bt3
 	xvld            $xr16,$Tbl,0x20
 	xvadd.w         $bt1,@X[1],$xr16
 	xvld		$xr16,$Tbl,0x40
@@ -1126,31 +1132,31 @@ $code.=<<___;
 	xvpermi.q	@X[0],$xr16,2
 	vld             $vr16,$s0,16
 	xvpermi.q	@X[1],$xr16,2
-	xvshuf.b	@X[0],$bt2,@X[0],$bt2
+	xvshuf.b	@X[0],$xr_zero,@X[0],$bt2
 	vld		$vr16,$s0,32
 	xvpermi.q	@X[2],$xr16,2
-	xvshuf.b	@X[1],$bt2,@X[1],$bt2
+	xvshuf.b	@X[1],$xr_zero,@X[1],$bt2
 	vld		$vr16,$s0,48
 	xvpermi.q	@X[3],$xr16,2
-	xvshuf.b	@X[2],$bt2,@X[2],$bt2
+	xvshuf.b	@X[2],$xr_zero,@X[2],$bt2
 	vld             $vr16,$s0,64
 	xvpermi.q	@X[4],$xr16,2
-	xvshuf.b	@X[3],$bt2,@X[3],$bt2
+	xvshuf.b	@X[3],$xr_zero,@X[3],$bt2
 	vld             $vr16,$s0,80
 	xvpermi.q	@X[5],$xr16,2
-	xvshuf.b	@X[4],$bt2,@X[4],$bt2
+	xvshuf.b	@X[4],$xr_zero,@X[4],$bt2
 	vld		$vr16,$s0,96
 	xvpermi.q	@X[6],$xr16,2
-	xvshuf.b	@X[5],$bt2,@X[5],$bt2
+	xvshuf.b	@X[5],$xr_zero,@X[5],$bt2
 	vld             $vr16,$s0,112
 	xvpermi.q	@X[7],$xr16,2
 
 	xvld		$xr16,$Tbl,-0x80
 	xvadd.d		$bt0,@X[0],$xr16
-	xvshuf.b	@X[6],$bt2,@X[6],$bt2
+	xvshuf.b	@X[6],$xr_zero,@X[6],$bt2
 	xvld		$xr16,$Tbl,-0x60
 	xvadd.d		$bt1,@X[1],$xr16
-	xvshuf.b	@X[7],$bt2,@X[7],$bt2
+	xvshuf.b	@X[7],$xr_zero,@X[7],$bt2
 	xvld            $xr16,$Tbl,-0x40
 	xvadd.d		$bt2,@X[2],$xr16
 	xvld            $xr16,$Tbl,-0x20
