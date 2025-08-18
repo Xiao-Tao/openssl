@@ -8,12 +8,14 @@
 #define AT_HWCAP_LASX_BIT 5
 
 unsigned int OPENSSL_loongarchcap_P = 0;
+unsigned int OPENSSL_loongarch_hwcap_P = 0;
 
 void OPENSSL_cpuid_setup(void)
 {
 	unsigned long hwcap;
 	unsigned int reg = 0;
 	hwcap = getauxval(AT_HWCAP);
+        OPENSSL_loongarch_hwcap_P = hwcap;
 	if(hwcap & (1<<AT_HWCAP_LSX_BIT))
 	{
 		reg |= (1<<CPUCFG_LSX_BIT);
