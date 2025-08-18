@@ -10,8 +10,13 @@
 #define __LOONGARCH_H_
 
 //extern int have_lasx;
-
+# ifndef __ASSEMBLER__
 extern unsigned int OPENSSL_loongarchcap_P;
+extern unsigned int OPENSSL_loongarch_hwcap_P;
+# endif
+
+# define LOONGARCH_HWCAP_LSX  (1 << 4)
+# define LOONGARCH_HWCAP_LASX (1 << 5)
 #define LOONGARCH_CFG2 0x02
 #define LOONGARCH_CFG2_LSX  (1<<6)
 #define LOONGARCH_CFG2_LASX (1<<7)
