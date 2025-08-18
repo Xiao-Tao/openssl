@@ -46,7 +46,7 @@ GENERATE[sha512-parisc.s]=asm/sha512-parisc.pl $(PERLASM_SCHEME)
 
 GENERATE[sha1-loongarch64.S]=asm/sha1-loongarch64.pl $(PERLASM_SCHEME)
 INCLUDE[sha1-loongarch64.o]=..
-GENERATE[sha256-loongarch64.S]=asm/sha512-loongarch64.pl $(PERLASM_SCHEME)
+GENERATE[sha256-loongarch64.S]=asm/sha256-loongarch64.pl $(PERLASM_SCHEME)
 INCLUDE[sha256-loongarch64.o]=..
 GENERATE[sha512-loongarch64.S]=asm/sha512-loongarch64.pl $(PERLASM_SCHEME)
 INCLUDE[sha512-loongarch64.o]=..
